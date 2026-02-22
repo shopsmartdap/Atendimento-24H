@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Agente IA - Inteligência Total</title>
+    <style>
+        :root { --primary: #075e54; --bg: #e5ddd5; --accent: #25d366; --bot-msg: #ffffff; --user-msg: #dcf8c6; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body, html { height: 100%; width: 100%; font-family: 'Segoe UI', Arial, sans-serif; background: #ece5dd; overflow: hidden; }
+
+        #chat-container { display: flex; flex-direction: column; width: 100%; max-width: 500px; height: 100%; margin: 0 auto; background: white; position: relative; box-shadow: 0 0 20px rgba(0,0,0,0.1); }
+        
+        header { 
+            background: linear-gradient(-45deg, #075e54, #128c7e, #25d366, #075e54);
+            background-size: 400% 400%;
+            animation: gradientBG 8s ease infinite;
+            color: white; padding: 15px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; z-index: 10;
+        }
+        @keyframes gradientBG { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        
+        .bot-logo {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: white;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        /* Novo estilo para o status Online */
+        .status-container { display: flex; flex-direction: column; line-height: 1.2; }
+        .status-online { 
+            font-size: 11px; 
+            font-weight: normal; 
+            color: #dcf8c6; 
+            display: flex; 
+            align-items: center; 
+            gap: 4px; 
+            margin-top: 2px;
+        }
+        .status-dot { 
+            width: 8px; 
+            height: 8px; 
+            background-color: #25d366; 
+            border-radius: 50%; 
+            display: inline-block;
+            box-shadow: 0 0 5px #25d366;
+        }
+
+        #messages { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; background: var(--bg); }
+        
+        .msg { 
+            padding: 10px 14px; 
+            border-radius: 12px; 
+            max-width: 85%; 
+            font-size: 15px; 
+            line-height: 1.4; 
+            box-shadow: 0 1px 1px rgba(0,0,0,0.1); 
+            position: relative;
+            animation: slideInUp 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+        }
+        @keyframes slideInUp {
+            0% { transform: translateY(20px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+        
+        .bot { background: var(--bot-msg); align-self: flex-start; border-top-left-radius: 0; }
+        .user { background: var(--user-msg); align-self: flex-end; border-top-right-radius: 0; }
+        
+        .msg-time { font-size: 10px; color: #888; display: block; text-align: right; margin-top: 4px; }
+        .check-v { color: #34b7f1; font-weight: bold; }
+
+        .btn-link { display: block; background: var(--accent); color: white; padding: 12px; margin-top: 8px; border-radius: 8px; text-align: center; text-decoration: none; font-weight: bold; }
+        .suggestion-tag { display: inline-block; background: white; color: #075e54; padding: 10px 15px; border-radius: 20px; margin: 5px 2px; font-size: 13px; font-weight: bold; border: 1px solid #075e54; cursor: pointer; animation: slideInUp 0.3s ease-out both; }
+        .ver-mais { color: #075e54; text-decoration: underline; cursor: pointer; font-weight: bold; display: block; margin-top: 10px; text-align: center; }
+
+        .typing { font-size: 13px; color: #555; padding: 10px; display: none; font-style: italic; }
+        
+        .input-area { padding: 12px; display: flex; background: #f0f0f0; border-top: 1px solid #ddd; align-items: center; gap: 8px; }
+        input#userInput { flex: 1; border: 1px solid #ccc; padding: 12px 18px; border-radius: 25px; outline: none; font-size: 16px; }
+        #sendBtn { background: var(--primary); color: white; border: none; width: 45px; height: 45px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+        #password-modal { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 100; display: none; justify-content: center; align-items: center; padding: 20px; }
+        .modal-content { background: white; padding: 25px; border-radius: 15px; width: 100%; max-width: 350px; text-align: center; }
+        .pass-container { position: relative; width: 100%; margin-bottom: 10px; }
+        .modal-input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; padding-right: 40px; }
+        .eye-icon { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); cursor: pointer; }
+        .modal-btn { background: var(--primary); color: white; border: none; padding: 12px; width: 100%; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 5px; }
+
+        #config-panel { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #f4f4f4; transform: translateY(100%); transition: 0.3s ease-out; z-index: 50; display: flex; flex-direction: column; }
+        #config-panel.open { transform: translateY(0); }
+        .config-body { flex: 1; padding: 15px; overflow-y: auto; }
+        .item-box { background: white; padding: 15px; border-radius: 10px; margin-bottom: 15px; border: 1px solid #ddd; position: relative; }
+        .remove-btn { position: absolute; top: 10px; right: 10px; color: red; border: none; background: none; font-weight: bold; cursor: pointer; }
+        .cfg-input { width: 100%; padding: 8px; margin-top: 5px; border: 1px solid #ddd; border-radius: 5px; }
+        .save-btn { background: var(--accent); color: white; border: none; padding: 15px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div id="chat-container">
+    <header>
+        <div style="display:flex; align-items:center; gap:12px;">
+            <img src="https://i.ibb.co/7dWVDpS7/copilot-image-1771782371425.png" alt="Logo" class="bot-logo">
+            <div class="status-container">
+                <span id="display-bot-name">Consultor IA</span>
+                <div class="status-online"><span class="status-dot"></span> online</div>
+            </div>
+        </div>
+        <button onclick="handleSecurity()" style="background:none; border:none; color:white; cursor:pointer; font-size:20px;">⚙️</button>
+    </header>
+
+    <div id="messages"></div>
+    <div id="typing-indicator" class="typing">Agente está a escrever...</div>
+
+    <form class="input-area" onsubmit="event.preventDefault(); sendUserMsg();">
+        <input type="text" id="userInput" placeholder="Escreva a sua dúvida..." autocomplete="off">
+        <button type="submit" id="sendBtn">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path></svg>
+        </button>
+    </form>
+
+    <div id="password-modal"><div class="modal-content" id="modal-content"></div></div>
+
+    <div id="config-panel">
+        <div style="background:#075e54; color:white; padding:15px; display:flex; justify-content:space-between; align-items:center;">
+            <span>Painel de Configuração</span>
+            <button onclick="closeConfig()" style="color:white; background:none; border:none; cursor:pointer;">FECHAR</button>
+        </div>
+        <div class="config-body">
+            <label>Nome do Consultor:</label>
+            <input type="text" id="cfg-bot-name" class="cfg-input" style="margin-bottom:15px;">
+            <div id="listLinks"></div>
+            <button onclick="addNewProduct()" style="width:100%; padding:10px; margin-top:10px; cursor:pointer; border:1px solid #ddd; border-radius:8px;">+ Adicionar Novo Item</button>
+        </div>
+        <button class="save-btn" onclick="saveSystem()">SALVAR E ATUALIZAR TUDO</button>
+    </div>
+</div>
+
+<script>
+    let botName = localStorage.getItem('v18_name') || "Consultor IA";
+    let adminPass = localStorage.getItem('v18_pass') || null;
+    let products = JSON.parse(localStorage.getItem('v18_products')) || [{ keys: 'ajuda, preco, valor', name: '📦 Plano Premium', url: '#' }];
+    
+    let chatHistory = JSON.parse(sessionStorage.getItem('v18_history')) || [];
+
+    const msgBox = document.getElementById('messages');
+
+    window.onload = () => {
+        document.getElementById('display-bot-name').innerText = botName;
+        if(chatHistory.length > 0) {
+            chatHistory.forEach(m => addMsg(m.txt, m.side, false));
+        } else {
+            const hora = new Date().getHours();
+            let saudacao = (hora >= 5 && hora < 12) ? "Bom dia" : (hora >= 12 && hora < 18) ? "Boa tarde" : "Boa noite";
+            addMsg(`${saudacao}! Eu sou o <b>${botName}</b>. Como posso tornar o seu dia melhor?`, 'bot');
+        }
+    };
+
+    function sendUserMsg() {
+        const input = document.getElementById('userInput');
+        const val = input.value.trim();
+        if(val) startThinking(val);
+        input.value = '';
+    }
+
+    async function startThinking(text) {
+        addMsg(text, 'user');
+        const typing = document.getElementById('typing-indicator');
+        typing.style.display = 'block';
+        msgBox.scrollTop = msgBox.scrollHeight;
+
+        await new Promise(r => setTimeout(r, 1500));
+        typing.style.display = 'none';
+
+        const clean = text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+        let matched = products.filter(p => {
+            const keysArray = p.keys.toLowerCase().split(',').map(k => k.trim());
+            const nameMatch = clean.includes(p.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
+            const keyMatch = keysArray.some(k => k !== "" && clean.includes(k.normalize("NFD").replace(/[\u0300-\u036f]/g, "")));
+            return nameMatch || keyMatch;
+        });
+
+        if(matched.length > 0) {
+            if(matched.length > 1) {
+                addMsg(`Localizei <b>${matched.length} opções</b> ideais para si:`, 'bot');
+                for(let m of matched) {
+                    await new Promise(r => setTimeout(r, 600));
+                    addMsg(`<b>${m.name}</b><br><a href="${m.url}" target="_blank" class="btn-link">Ver Produto</a>`, 'bot');
+                }
+            } else {
+                addMsg(`Perfeito! Aqui está o que procura: <b>${matched[0].name}</b><br><a href="${matched[0].url}" target="_blank" class="btn-link">Ver Produto</a>`, 'bot');
+            }
+        } else {
+            showAllOptions();
+        }
+    }
+
+    async function showAllOptions(showMore = false) {
+        let textBase = showMore ? "Aqui estão as restantes opções disponíveis:" : "Entendi! Para eu te ajudar da melhor forma, escolha uma das opções abaixo ou digite o que procura:";
+        addMsg(textBase, 'bot');
+
+        await new Promise(r => setTimeout(r, 4000));
+
+        let limit = 4;
+        let visibleProducts = showMore ? products.slice(limit) : products.slice(0, limit);
+        
+        for(let p of visibleProducts) {
+            const btnHtml = `<span class="suggestion-tag" onclick="startThinking('${p.name}')">${p.name}</span>`;
+            addMsg(btnHtml, 'bot');
+            await new Promise(r => setTimeout(r, 3000));
+        }
+
+        if (!showMore && products.length > limit) {
+            await new Promise(r => setTimeout(r, 500));
+            addMsg(`<span class="ver-mais" onclick="showAllOptions(true)">...ver mais</span>`, 'bot');
+        }
+    }
+
+    function addMsg(txt, side, save = true) {
+        const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        const d = document.createElement('div'); 
+        d.className = `msg ${side}`;
+        let check = side === 'user' ? `<span class="check-v"> ✓✓</span>` : '';
+        d.innerHTML = `${txt} <span class="msg-time">${time}${check}</span>`;
+        msgBox.appendChild(d);
+        msgBox.scrollTop = msgBox.scrollHeight;
+        if(save) {
+            chatHistory.push({txt, side});
+            sessionStorage.setItem('v18_history', JSON.stringify(chatHistory.slice(-20)));
+        }
+    }
+
+    function handleSecurity() {
+        const modal = document.getElementById('password-modal');
+        const content = document.getElementById('modal-content');
+        modal.style.display = 'flex';
+        if (!adminPass) {
+            content.innerHTML = `<h3>Configurar Acesso</h3>
+                <div class="pass-container"><input type="password" id="p1" class="modal-input" placeholder="Nova Senha"><span class="eye-icon" onclick="toggleEye('p1')">👁️</span></div>
+                <div class="pass-container"><input type="password" id="p2" class="modal-input" placeholder="Confirme"><span class="eye-icon" onclick="toggleEye('p2')">👁️</span></div>
+                <button class="modal-btn" onclick="saveNewPass()">CRIAR ACESSO</button>
+                <button class="modal-btn" style="background:#ccc" onclick="closeModal()">VOLTAR</button>`;
+        } else {
+            content.innerHTML = `<h3>Painel de Gestão</h3>
+                <div class="pass-container"><input type="password" id="lp" class="modal-input" placeholder="Senha Admin"><span class="eye-icon" onclick="toggleEye('lp')">👁️</span></div>
+                <button class="modal-btn" onclick="checkPass()">ENTRAR</button>
+                <button class="modal-btn" style="background:#ccc" onclick="closeModal()">VOLTAR</button>
+                <button onclick="clearChat()" style="margin-top:20px; font-size:11px; color:#888; background:none; border:none; cursor:pointer;">Limpar Chat Agora</button>`;
+        }
+    }
+
+    function toggleEye(id) { const f = document.getElementById(id); f.type = f.type === "password" ? "text" : "password"; }
+    function closeModal() { document.getElementById('password-modal').style.display = 'none'; }
+    function clearChat() { sessionStorage.removeItem('v18_history'); location.reload(); }
+    
+    function saveNewPass() {
+        const p1 = document.getElementById('p1').value;
+        if(p1 === document.getElementById('p2').value && p1.length > 2) {
+            adminPass = p1; localStorage.setItem('v18_pass', p1); closeModal(); openConfig();
+        } else alert("Senhas não coincidem!");
+    }
+    function checkPass() { if(document.getElementById('lp').value === adminPass) { closeModal(); openConfig(); } else alert("Senha Incorreta!"); }
+
+    function openConfig() { document.getElementById('config-panel').classList.add('open'); document.getElementById('cfg-bot-name').value = botName; renderItems(); }
+    function closeConfig() { document.getElementById('config-panel').classList.remove('open'); }
+
+    function captureInputs() {
+        return Array.from(document.querySelectorAll('.item-box')).map(box => ({
+            keys: box.querySelector('.l-key').value,
+            name: box.querySelector('.l-name').value,
+            url: box.querySelector('.l-url').value
+        }));
+    }
+
+    function renderItems() {
+        const c = document.getElementById('listLinks'); c.innerHTML = '';
+        products.forEach((p, i) => {
+            c.innerHTML += `<div class="item-box">
+            <button class="remove-btn" onclick="removeP(${i})">X</button>
+            <label>Gatilhos:</label><input type="text" class="cfg-input l-key" value="${p.keys}">
+            <label>Nome do Produto:</label><input type="text" class="cfg-input l-name" value="${p.name}">
+            <label>Link de Destino:</label><input type="text" class="cfg-input l-url" value="${p.url}">
+            </div>`;
+        });
+    }
+
+    function addNewProduct() { products = captureInputs(); products.push({keys:'', name:'', url:''}); renderItems(); }
+    function removeP(i) { products = captureInputs(); products.splice(i, 1); renderItems(); }
+    
+    function saveSystem() {
+        botName = document.getElementById('cfg-bot-name').value;
+        localStorage.setItem('v18_name', botName);
+        products = captureInputs();
+        localStorage.setItem('v18_products', JSON.stringify(products));
+        location.reload();
+    }
+</script>
+</body>
+</html>
